@@ -1,0 +1,29 @@
+name: Kunlik vazifalar
+on:
+  schedule:
+    - cron: "0 4 * * *"    # 09:00 Toshkent — 10 ta g'oya
+    - cron: "0 15 * * *"   # 20:00 Toshkent — statistika
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Vazifa"
+        type: choice
+        options: [daily, stats]
+        default: daily
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Botni chaqirish
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          TASK: ${{ github.event.inputs.task }}
+        run: |
+          if [ -z "$TASK" ]; then
+            if [ "$SCHEDULE" = "0 15 * * *" ]; then TASK=stats; else TASK=daily; fi
+          fi
+          curl -fsS -X POST --retry 6 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -H "X-Cron-Secret: $CRON_SECRET" "$APP_URL/cron/$TASK"
